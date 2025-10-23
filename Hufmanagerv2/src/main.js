@@ -1,226 +1,239 @@
-import './style.css'
-import { auth, db } from './firebase-config.js';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { doc, setDoc, collection, onSnapshot, query, addDoc } from "firebase/firestore";
+// HufManager v2 – main.js (Router + Seiten + Pferde-Integration)
+// (komplett einfügen)
 
-const app = document.querySelector('#app');
+import "./style.css";
+import { auth, db } from "./firebase-config.js";
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut,
+} from "firebase/auth";
+import {
+  doc,
+  getDoc,
+  setDoc,
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  orderBy,
+  serverTimestamp,
+  deleteDoc,
+} from "firebase/firestore";
 
-// --- SEITE 1: LOGIN (unverändert) ---
-function showLoginPage() {
-  app.innerHTML = `
-    <form id="login-form">
+import { renderHorseCreate, renderHorsesList } from "./pferde.js";
+
+const app = document.getElementById("app");
+
+// ---------- Utilities ----------
+function html(strings, ...values) {
+  return strings.reduce((acc, s, i) => acc + s + (values[i] ?? ""), "");
+}
+function navigate(hash) {
+  window.location.hash = hash;
+}
+function uidOrThrow() {
+  const u = auth.currentUser;
+  if (!u) throw new Error("Nicht eingeloggt");
+  return u.uid;
+}
+
+// ---------- Seiten ----------
+
+async function pageLogin() {
+  app.innerHTML = html`
+    <div class="container narrow">
       <h1>Login zum HufManager</h1>
-      <label for="login-email">E-Mail</label>
-      <input type="email" id="login-email" placeholder="deine@email.de" required>
-      <label for="login-password">Passwort</label>
-      <input type="password" id="login-password" required>
-      <button type="submit">Einloggen</button>
-      <p>Noch keinen Account? <a href="#" id="show-register-link">Jetzt registrieren</a></p>
-    </form>
-  `;
-  const loginForm = document.querySelector('#login-form');
-  loginForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const email = document.querySelector('#login-email').value;
-    const password = document.querySelector('#login-password').value;
-    try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      showDashboardPage(userCredential.user);
-    } catch (error) {
-      alert('Fehler beim Login: ' + error.code);
-    }
-  });
-  const registerLink = document.querySelector('#show-register-link');
-  registerLink.addEventListener('click', (event) => {
-    event.preventDefault();
-    showRegisterPage();
-  });
-}
-
-// --- SEITE 2: REGISTRIERUNG (unverändert) ---
-function showRegisterPage() {
-  app.innerHTML = `
-    <form id="register-form">
-      <h1>Account erstellen</h1>
-      <label for="register-firstname">Vorname</label>
-      <input type="text" id="register-firstname" required>
-      <label for="register-lastname">Nachname</label>
-      <input type="text" id="register-lastname" required>
-      <label for="register-company">Firma (Optional)</label>
-      <input type="text" id="register-company">
-      <label for="register-street">Straße & Hausnummer</label>
-      <input type="text" id="register-street" required>
-      <label for="register-zip">PLZ</label>
-      <input type="text" id="register-zip" required>
-      <label for="register-city">Ort</label>
-      <input type="text" id="register-city" required>
-      <label for="register-phone">Telefon</label>
-      <input type="tel" id="register-phone">
-      <label for="register-mobile">Mobil</label>
-      <input type="tel" id="register-mobile">
-      <label for="register-email">E-Mail</label>
-      <input type="email" id="register-email" required>
-      <label for="register-password">Passwort (mind. 6 Zeichen)</label>
-      <input type="password" id="register-password" required>
-      <div>
-        <input type="checkbox" id="register-agb" required>
-        <label for="register-agb">Ich akzeptiere die AGB.</label>
-      </div>
-      <button type="submit">Kostenlos registrieren</button>
-      <p>Bereits einen Account? <a href="#" id="show-login-link">Zum Login</a></p>
-    </form>
-  `;
-  const registerForm = document.querySelector('#register-form');
-  registerForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!document.querySelector('#register-agb').checked) {
-      alert('Bitte akzeptieren Sie die AGB.');
-      return;
-    }
-    const email = document.querySelector('#register-email').value;
-    const password = document.querySelector('#register-password').value;
-    const userData = {
-      firstName: document.querySelector('#register-firstname').value,
-      lastName: document.querySelector('#register-lastname').value,
-      company: document.querySelector('#register-company').value,
-      street: document.querySelector('#register-street').value,
-      zip: document.querySelector('#register-zip').value,
-      city: document.querySelector('#register-city').value,
-      phone: document.querySelector('#register-phone').value,
-      mobile: document.querySelector('#register-mobile').value,
-      email: email,
-    };
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
-      await setDoc(doc(db, "users", user.uid), userData);
-      showDashboardPage(user);
-    } catch (error) {
-      alert('Fehler bei der Registrierung: ' + error.code);
-    }
-  });
-  const loginLink = document.querySelector('#show-login-link');
-  loginLink.addEventListener('click', (event) => {
-    event.preventDefault();
-    showLoginPage();
-  });
-}
-
-// --- SEITE 3: DASHBOARD (unverändert) ---
-function showDashboardPage(user) {
-  app.innerHTML = `
-    <div>
-      <h1>Willkommen, ${user.email}!</h1>
-      <p>Das ist dein Dashboard.</p>
-      <div id="dashboard-content">
-        <h2>Meine Kunden</h2>
-        <button id="add-customer-button">Neuen Kunden anlegen</button>
-        <ul id="customer-list"></ul>
-      </div>
-      <button id="logout-button">Ausloggen</button>
+      <form id="loginForm" class="card form">
+        <label>E-Mail <input type="email" id="loginEmail" required /></label>
+        <label>Passwort <input type="password" id="loginPass" required /></label>
+        <button type="submit" class="btn primary">Einloggen</button>
+      </form>
+      <p>Noch keinen Account? <a id="toRegister" href="#">Jetzt registrieren</a></p>
     </div>
   `;
-  const customerList = document.querySelector('#customer-list');
-  const q = query(collection(db, "users", user.uid, "kunden"));
-  const unsubscribe = onSnapshot(q, (querySnapshot) => {
-    customerList.innerHTML = '';
-    if (querySnapshot.empty) {
-      customerList.innerHTML = '<li>Noch keine Kunden angelegt.</li>';
-    } else {
-      querySnapshot.forEach((doc) => {
-        const customer = doc.data();
-        const listItem = document.createElement('li');
-        listItem.textContent = `${customer.firstName} ${customer.lastName} (${customer.city})`;
-        customerList.appendChild(listItem);
-      });
-    }
-  });
-  const logoutButton = document.querySelector('#logout-button');
-  logoutButton.addEventListener('click', async () => {
-    unsubscribe();
+  document.getElementById("toRegister").onclick = (e) => {
+    e.preventDefault();
+    navigate("#/register");
+  };
+  document.getElementById("loginForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("loginEmail").value.trim();
+    const pass = document.getElementById("loginPass").value;
     try {
-      await signOut(auth);
-      showLoginPage();
-    } catch (error) {
-      console.error('Fehler beim Logout:', error);
+      await signInWithEmailAndPassword(auth, email, pass);
+      navigate("#/dashboard");
+    } catch (err) {
+      alert(`Fehler beim Login: ${err.message}`);
     }
-  });
-  const addCustomerButton = document.querySelector('#add-customer-button');
-  addCustomerButton.addEventListener('click', () => {
-    unsubscribe();
-    showAddCustomerPage(user);
-  });
+  };
 }
 
-// --- SEITE 4: NEUEN KUNDEN ANLEGEN (die aktualisierte Version) ---
-function showAddCustomerPage(user) {
-  app.innerHTML = `
-    <form id="add-customer-form">
-      <h1>Neuen Kunden anlegen</h1>
-      <label for="customer-firstname">Vorname</label>
-      <input type="text" id="customer-firstname" required>
-      <label for="customer-lastname">Nachname</label>
-      <input type="text" id="customer-lastname" required>
-      <label for="customer-email">E-Mail</label>
-      <input type="email" id="customer-email" required>
-      <label for="customer-phone">Telefon</label>
-      <input type="tel" id="customer-phone">
-      <label for="customer-street">Straße</label>
-      <input type="text" id="customer-street">
-      <label for="customer-housenr">Hausnr.</label>
-      <input type="text" id="customer-housenr">
-      <label for="customer-zip">PLZ</label>
-      <input type="text" id="customer-zip">
-      <label for="customer-city">Ort</label>
-      <input type="text" id="customer-city">
-      <label for="customer-state">Bundesland</label>
-      <input type="text" id="customer-state">
-      <label for="customer-country">Land</label>
-      <input type="text" id="customer-country">
-      <label for="customer-horsecount">Anzahl Pferde</label>
-      <input type="number" id="customer-horsecount">
-      <label for="customer-housing">Haltungsbedingungen</label>
-      <textarea id="customer-housing"></textarea>
-      <br>
-      <button type="submit">Kunden speichern</button>
-      <a href="#" id="back-to-dashboard">Zurück zum Dashboard</a>
-    </form>
+async function pageRegister() {
+  app.innerHTML = html`
+    <div class="container narrow">
+      <h1>Neues Konto erstellen</h1>
+      <form id="regForm" class="card form">
+        <label>E-Mail <input type="email" id="regEmail" required /></label>
+        <label>Passwort <input type="password" id="regPass" required /></label>
+        <button type="submit" class="btn primary">Registrieren</button>
+      </form>
+      <p>Schon ein Konto? <a id="toLogin" href="#">Zum Login</a></p>
+    </div>
+  `;
+  document.getElementById("toLogin").onclick = (e) => {
+    e.preventDefault();
+    navigate("#/login");
+  };
+  document.getElementById("regForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("regEmail").value.trim();
+    const pass = document.getElementById("regPass").value;
+    try {
+      await createUserWithEmailAndPassword(auth, email, pass);
+      navigate("#/dashboard");
+    } catch (err) {
+      alert(`Fehler bei Registrierung: ${err.message}`);
+    }
+  };
+}
+
+async function pageDashboard() {
+  const user = auth.currentUser;
+  app.innerHTML = html`
+    <div class="container">
+      <header class="page-header">
+        <h1>HufManager</h1>
+        <div class="spacer"></div>
+        <button id="logoutBtn" class="btn">Abmelden</button>
+      </header>
+
+      <section class="card">
+        <h2>Meine Kunden</h2>
+        <button id="newCustomer" class="btn primary">Neuen Kunden anlegen</button>
+        <div id="customers" class="grid"></div>
+      </section>
+    </div>
   `;
 
-  const addCustomerForm = document.querySelector('#add-customer-form');
-  addCustomerForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const customerData = {
-      firstName: document.querySelector('#customer-firstname').value,
-      lastName: document.querySelector('#customer-lastname').value,
-      email: document.querySelector('#customer-email').value,
-      phone: document.querySelector('#customer-phone').value,
-      street: document.querySelector('#customer-street').value,
-      houseNr: document.querySelector('#customer-housenr').value,
-      zip: document.querySelector('#customer-zip').value,
-      city: document.querySelector('#customer-city').value,
-      state: document.querySelector('#customer-state').value,
-      country: document.querySelector('#customer-country').value,
-      horseCount: document.querySelector('#customer-horsecount').value,
-      housingConditions: document.querySelector('#customer-housing').value,
-      createdAt: new Date(),
-    };
-    try {
-      const customerCollection = collection(db, "users", user.uid, "kunden");
-      await addDoc(customerCollection, customerData);
-      showDashboardPage(user);
-    } catch (error) {
-      console.error("Fehler beim Speichern des Kunden: ", error);
-      alert("Fehler: Kunde konnte nicht gespeichert werden.");
-    }
+  document.getElementById("logoutBtn").onclick = () => signOut(auth);
+
+  // Kunden laden
+  const customersWrap = document.getElementById("customers");
+  const qref = collection(db, "users", user.uid, "kunden");
+  const snap = await getDocs(query(qref, orderBy("createdAt", "asc")));
+  customersWrap.innerHTML = "";
+  snap.forEach((d) => {
+    const data = d.data();
+    const el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML = html`
+      <strong>${data.vorname || ""} ${data.nachname || ""}</strong>
+      <div class="muted">${data.ort || ""}</div>
+      <div class="row">
+        <button class="btn" data-open="${d.id}">Öffnen</button>
+        <button class="btn danger" data-del="${d.id}">Löschen</button>
+      </div>
+    `;
+    customersWrap.appendChild(el);
   });
 
-  const backLink = document.querySelector('#back-to-dashboard');
-  backLink.addEventListener('click', (event) => {
-    event.preventDefault();
-    showDashboardPage(user);
-});
+  customersWrap.onclick = async (e) => {
+    const id = e.target.getAttribute("data-open");
+    if (id) return navigate(`#/kunde/${id}`);
+    const del = e.target.getAttribute("data-del");
+    if (del && confirm("Kunden wirklich löschen?")) {
+      await deleteDoc(doc(db, "users", user.uid, "kunden", del));
+      pageDashboard();
+    }
+  };
+
+  document.getElementById("newCustomer").onclick = async () => {
+    const vorname = prompt("Vorname?");
+    if (!vorname) return;
+    const nachname = prompt("Nachname?") || "";
+    const ort = prompt("Ort?") || "";
+    const ref = await addDoc(collection(db, "users", uidOrThrow(), "kunden"), {
+      vorname,
+      nachname,
+      ort,
+      createdAt: serverTimestamp(),
+    });
+    navigate(`#/kunde/${ref.id}`);
+  };
 }
 
-// --- STARTPUNKT DER ANWENDUNG ---
-showLoginPage();
+async function pageCustomer(kid) {
+  const uid = uidOrThrow();
+  const docRef = doc(db, "users", uid, "kunden", kid);
+  const d = await getDoc(docRef);
+  if (!d.exists()) {
+    app.innerHTML = `<div class="container narrow"><p>Kunde nicht gefunden.</p></div>`;
+    return;
+  }
+  const k = d.data();
+
+  app.innerHTML = html`
+    <div class="container">
+      <header class="page-header">
+        <a class="link" href="#/dashboard">← Zurück zum Dashboard</a>
+        <div class="spacer"></div>
+        <button id="logoutBtn" class="btn">Abmelden</button>
+      </header>
+
+      <section class="card">
+        <h1>${k.vorname || ""} ${k.nachname || ""}</h1>
+        <div class="muted">${k.email || ""}</div>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <h2>Pferde</h2>
+          <div class="spacer"></div>
+          <button id="newHorse" class="btn primary">Neues Pferd anlegen</button>
+        </div>
+        <div id="horsesList"></div>
+      </section>
+    </div>
+  `;
+
+  document.getElementById("logoutBtn").onclick = () => signOut(auth);
+  document.getElementById("newHorse").onclick = () => navigate(`#/pferd-neu/${kid}`);
+
+  // Liste rendern
+  await renderHorsesList(kid, "horsesList");
+}
+
+// ---------- Router ----------
+async function route() {
+  const hash = window.location.hash || "#/dashboard";
+  const user = auth.currentUser;
+
+  // ungeschützte Seiten
+  if (hash.startsWith("#/login")) return pageLogin();
+  if (hash.startsWith("#/register")) return pageRegister();
+
+  // ab hier nur mit Login
+  if (!user) return pageLogin();
+
+  if (hash === "#/" || hash.startsWith("#/dashboard")) return pageDashboard();
+
+  // Kunde
+  if (hash.startsWith("#/kunde/")) {
+    const kid = hash.split("/")[2];
+    return pageCustomer(kid);
+  }
+
+  // Pferd neu
+  if (hash.startsWith("#/pferd-neu/")) {
+    const kid = hash.split("/")[2];
+    return renderHorseCreate(kid);
+  }
+
+  // Fallback
+  return pageDashboard();
+}
+
+window.addEventListener("hashchange", route);
+onAuthStateChanged(auth, route);

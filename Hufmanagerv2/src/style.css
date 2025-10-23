@@ -1,3 +1,4 @@
+/* ===== Vite-Basis (leicht angepasst) ===== */
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
@@ -16,31 +17,27 @@
 a {
   font-weight: 500;
   color: #646cff;
-  text-decoration: inherit;
+  text-decoration: none;
 }
-a:hover {
-  color: #535bf2;
-}
+a:hover { color: #535bf2; }
 
+/* WICHTIG: nicht mehr alles zentrieren */
 body {
   margin: 0;
-  display: flex;
-  place-items: center;
   min-width: 320px;
   min-height: 100vh;
+  display: block;         /* vorher: flex */
 }
 
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
-}
-
+/* App-Rahmen etwas schlanker, nicht voll zentriert */
 #app {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
+  padding: 2rem 1.25rem;
+  text-align: left;       /* vorher: center */
 }
+
+h1 { font-size: 3.2em; line-height: 1.1; }
 
 .logo {
   height: 6em;
@@ -48,20 +45,11 @@ h1 {
   will-change: filter;
   transition: filter 300ms;
 }
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.vanilla:hover {
-  filter: drop-shadow(0 0 2em #f7df1eaa);
-}
+.logo:hover { filter: drop-shadow(0 0 2em #646cffaa); }
+.logo.vanilla:hover { filter: drop-shadow(0 0 2em #f7df1eaa); }
 
-.card {
-  padding: 2em;
-}
-
-.read-the-docs {
-  color: #888;
-}
+.card { padding: 2em; }
+.read-the-docs { color: #888; }
 
 button {
   border-radius: 8px;
@@ -72,25 +60,179 @@ button {
   font-family: inherit;
   background-color: #1a1a1a;
   cursor: pointer;
-  transition: border-color 0.25s;
+  transition: border-color 0.25s, background 0.2s ease;
 }
-button:hover {
-  border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
-}
+button:hover { border-color: #646cff; }
+button:focus, button:focus-visible { outline: 4px auto -webkit-focus-ring-color; }
 
 @media (prefers-color-scheme: light) {
   :root {
     color: #213547;
     background-color: #ffffff;
   }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
+  a:hover { color: #747bff; }
+  button { background-color: #f9f9f9; }
+}
+
+/* ===== HufManager UI – Zusatzstyles ===== */
+
+/* Layout-Container */
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 12px;
+}
+.container.narrow { max-width: 640px; }
+
+/* Header/Typografie */
+h2 { margin: 1.25rem 0 0.75rem; font-weight: 600; }
+h3 { margin: 1rem 0 0.5rem; font-weight: 600; }
+.muted { opacity: 0.75; font-size: 0.95rem; }
+
+/* Backlink oben über Formularen */
+.backlink {
+  display: inline-block;
+  margin: 8px 0 12px;
+}
+
+/* Buttons (neutral / primary / danger) */
+.btn {
+  display: inline-block;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #2a2a2a;
+  color: #eee;
+  border: 1px solid #333;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.btn:hover { background: #363636; border-color: #444; }
+
+.btn.primary {
+  background: #ff8c00;
+  color: #111;
+  border-color: #ff8c00;
+  font-weight: 600;
+}
+.btn.primary:hover { background: #ffa733; border-color: #ffa733; }
+
+.btn.danger {
+  background: #a52a2a;
+  color: #fff;
+  border-color: #8e2323;
+}
+.btn.danger:hover { background: #c03a3a; }
+
+/* Formular */
+.form { max-width: 640px; }
+.form label {
+  display: block;
+  margin: 12px 0 6px;
+  font-weight: 500;
+}
+.form input[type="text"],
+.form input[type="number"],
+.form input[type="date"],
+.form input[type="email"],
+.form input[type="password"],
+.form select,
+.form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #333;
+  background: #111;
+  color: #eee;
+  box-sizing: border-box;
+}
+.form textarea { resize: vertical; min-height: 96px; }
+
+.form .actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* Grid für Karten (Pferdeliste) */
+.horse-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 1rem;
+}
+
+/* Pferde-Karte */
+.horse-card {
+  background: #1b1b1b;
+  border: 1px solid #2a2a2a;
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+}
+@media (prefers-color-scheme: light) {
+  .horse-card {
+    background: #fff;
+    border-color: #e9e9e9;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
   }
 }
+
+.horse-card__header {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.horse-card__body { font-size: 14px; }
+.horse-card__footer {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+}
+
+/* Bild in Karten / Detail */
+.horse-img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+
+/* Kleinere Helferklassen */
+.center { text-align: center; }
+.right { text-align: right; }
+.spacer { height: 16px; }
+hr.soft {
+  border: 0;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  margin: 12px 0;
+}
+@media (prefers-color-scheme: light) {
+  hr.soft { border-top-color: rgba(0,0,0,0.08); }
+}
+/* Karten, Grid, Buttons, Pferde-Komponenten */
+.wrap { max-width: 980px; margin: 0 auto; padding: 20px; }
+.topbar { display:flex; align-items:center; gap:12px; }
+.brand { font-weight:800; font-size:28px; cursor:pointer; }
+.spacer { flex:1; }
+
+.grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap:14px; }
+.card { padding:14px; border:1px solid rgba(255,255,255,.12); border-radius:12px; background: rgba(255,255,255,.03); }
+.card .title { font-weight:600; margin-bottom:8px; }
+
+.btn { padding:10px 14px; border-radius:8px; border:1px solid rgba(255,255,255,.15); background:#1a1a1a; cursor:pointer; }
+.btn.primary { background:#ff8c00; color:#111; border-color:#ff8c00; }
+.btn.danger { background:#8a1a1a; border-color:#8a1a1a; }
+.link-back { display:inline-block; margin:12px 0; }
+
+.form { max-width:720px; margin-inline:auto; }
+.form-row { display:grid; gap:6px; margin:10px 0; text-align:left; }
+.actions { display:flex; gap:12px; align-items:center; }
+
+.horse-card { background: rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px; margin:10px 0; }
+.horse-card__header { display:flex; gap:12px; align-items:center; }
+.horse-name { font-weight:600; font-size:1.1rem; }
+.horse-thumb { width:64px; height:64px; object-fit:cover; border-radius:8px; border:1px solid rgba(255,255,255,0.15); }
+
+.center { max-width:560px; margin: 60px auto; }
+.muted { opacity: .7; }

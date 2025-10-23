@@ -1,14 +1,20 @@
 {
-  "name": "hufmanagerv2",
-  "private": true,
-  "version": "0.0.0",
-  "type": "module",
+  "name": "hufmanager-v2",
+  "version": "1.0.0",
+  "description": "HufManager Projektbasis",
+  "main": "index.html",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
   },
+  "keywords": [],
+  "author": "Pascal Schmid",
+  "license": "MIT",
+  "dependencies": {
+    "firebase": "^12.4.0"
+  },
   "devDependencies": {
-    "vite": "^7.1.7"
+    "vite": "^5.0.0"
   }
 }
